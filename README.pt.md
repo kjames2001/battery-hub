@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-pt.svg" height="44" alt="Baixar para Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-pt.svg" height="44" alt="Pague um café" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-pt.svg" height="44" alt="Pague um café" /></a>
 </p>
 
 <p>
@@ -33,8 +33,7 @@ O Battery Hub lê o nível de bateria dos seus dispositivos sem fio direto dos r
   <a href="#primeiros-passos">Primeiros passos</a> •
   <a href="#dispositivos-compatíveis">Dispositivos compatíveis</a> •
   <a href="#solução-de-problemas">Solução de problemas</a> •
-  <a href="#privacidade">Privacidade</a> •
-  <a href="#compilar-a-partir-do-código-fonte">Compilar a partir do código-fonte</a>
+  <a href="#privacidade">Privacidade</a>
 </p>
 
 ## Recursos
@@ -120,27 +119,6 @@ Veja a [lista completa de dispositivos](README.md#supported-devices) (em inglês
 
 O Battery Hub roda inteiramente no seu PC e não coleta nada. Ele só se conecta ao GitHub: para procurar e baixar atualizações, e para a verificação de versão em **Configurações → Ajuda**. Relatórios de dispositivos e pedidos de suporte abrem no navegador um formulário do GitHub já preenchido, e nada é enviado até que você mesmo envie. O histórico de bateria e as configurações ficam em `%APPDATA%\battery-hub`.
 
-## Compilar a partir do código-fonte
-
-Requer [Node.js](https://nodejs.org).
-
-```bash
-npm install
-npm start          # executar em modo de desenvolvimento
-npm test           # executar os testes
-npm run dist       # gerar o instalador do Windows em dist/
-npm run installer  # empacotá-lo na janela do instalador
-```
-
-| Caminho | Função |
-| --- | --- |
-| `src/main` | Processo principal do Electron: leitura dos dispositivos, bandeja, notificações e atualizações |
-| `src/main/hid/drivers` | Drivers de bateria de cada família de dispositivos; `table.js` reúne os dispositivos de pergunta e resposta simples |
-| `src/renderer` | A interface e suas traduções |
-| `scripts` | Ferramentas de build, ícones e a captura de tela (`npx electron scripts/screenshot.js`) |
-
-O `node-hid` roda em um processo separado, então uma falha de driver não derruba o aplicativo.
-
 ## Como contribuir
 
 Pedidos de dispositivos, traduções e pull requests são bem-vindos. Veja [CONTRIBUTING.md](CONTRIBUTING.md) para começar, [CHANGELOG.md](CHANGELOG.md) para o histórico de versões e [SECURITY.md](SECURITY.md) para relatar um problema de segurança.
@@ -151,7 +129,7 @@ Os protocolos dos dispositivos se baseiam no trabalho destes projetos de código
 
 ## Apoie o projeto
 
-O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](https://buymeacoffee.com/batteryhub). Isso ajuda a manter o projeto e a adicionar mais dispositivos.
+O Battery Hub é gratuito e vai continuar sendo. Se ele te salvou de um mouse descarregado no meio da partida, você pode [pagar um café](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Isso ajuda a manter o projeto e a adicionar mais dispositivos.
 
 ## Licença
 

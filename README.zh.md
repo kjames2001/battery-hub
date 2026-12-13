@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-zh.svg" height="44" alt="下载 Windows 版" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-zh.svg" height="44" alt="请我喝杯咖啡" /></a>
 </p>
 
 <p>
@@ -33,8 +33,7 @@ Battery Hub 直接从接收器、数据线和蓝牙读取无线设备的电量�
   <a href="#快速上手">快速上手</a> •
   <a href="#支持的设备">支持的设备</a> •
   <a href="#故障排除">故障排除</a> •
-  <a href="#隐私">隐私</a> •
-  <a href="#从源代码构建">从源代码构建</a>
+  <a href="#隐私">隐私</a>
 </p>
 
 ## 功能
@@ -120,27 +119,6 @@ Battery Hub 可直接读取罗技、雷蛇、赛睿、HyperX、海盗船、华�
 
 Battery Hub 完全在你的电脑上运行，不收集任何数据。它只连接 GitHub：检查和下载更新，以及 **设置 → 帮助** 中的版本检查。设备报告和支持请求会在浏览器中打开一份已填好的 GitHub 表单，在你亲自提交之前不会发送任何内容。电量历史和设置保存在 `%APPDATA%\battery-hub`。
 
-## 从源代码构建
-
-需要 [Node.js](https://nodejs.org)。
-
-```bash
-npm install
-npm start          # 以开发模式运行
-npm test           # 运行测试
-npm run dist       # 将 Windows 安装程序构建到 dist/
-npm run installer  # 封装为带品牌界面的安装程序
-```
-
-| 路径 | 用途 |
-| --- | --- |
-| `src/main` | Electron 主进程：设备轮询、托盘、通知和更新 |
-| `src/main/hid/drivers` | 各设备系列的电量驱动；`table.js` 列出简单的请求-应答设备 |
-| `src/renderer` | 界面及其翻译 |
-| `scripts` | 构建工具、图标和截图（`npx electron scripts/screenshot.js`） |
-
-`node-hid` 在独立的工具进程中运行，驱动出错也不会导致应用崩溃。
-
 ## 参与贡献
 
 欢迎提交设备请求、翻译和拉取请求。请参阅 [CONTRIBUTING.md](CONTRIBUTING.md) 了解如何开始，[CHANGELOG.md](CHANGELOG.md) 查看版本历史，[SECURITY.md](SECURITY.md) 报告安全问题。
@@ -151,7 +129,7 @@ npm run installer  # 封装为带品牌界面的安装程序
 
 ## 支持本项目
 
-Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](https://buymeacoffee.com/batteryhub)。这有助于项目持续发展并支持更多设备。
+Battery Hub 是免费的，并将一直免费。如果它让你免于在游戏中途鼠标没电，可以[请它喝杯咖啡](https://battery-hub.github.io/battery-hub/coffee.html?from=readme)。这有助于项目持续发展并支持更多设备。
 
 ## 许可证
 

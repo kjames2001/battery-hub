@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-es.svg" height="44" alt="Descargar para Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
 </p>
 
 <p>
@@ -33,8 +33,7 @@ Battery Hub lee el nivel de batería de tus dispositivos inalámbricos directame
   <a href="#primeros-pasos">Primeros pasos</a> •
   <a href="#dispositivos-compatibles">Dispositivos compatibles</a> •
   <a href="#solución-de-problemas">Solución de problemas</a> •
-  <a href="#privacidad">Privacidad</a> •
-  <a href="#compilar-desde-el-código-fuente">Compilar desde el código fuente</a>
+  <a href="#privacidad">Privacidad</a>
 </p>
 
 ## Características
@@ -109,7 +108,7 @@ Consulta la [lista completa de dispositivos](README.md#supported-devices) (en in
 ## Solución de problemas
 
 - **Algo no funciona.** Abre **Ajustes → Ayuda** y pulsa **Comprobar**. Revisa tu instalación, tu PC y tus dispositivos, te dice dónde está el problema y puede abrir una solicitud de soporte ya rellenada.
-- **El icono no aparece en la barra de tareas.** Windows oculta los iconos nuevos tras la flecha **^**). Arrastra el icono de Battery Hub desde ahí a la barra de tareas, o actívalo en **Configuración → Personalización → Barra de tareas → Otros iconos de la bandeja del sistema** de Windows.
+- **El icono no aparece en la barra de tareas.** Windows oculta los iconos nuevos tras la flecha **^**. Arrastra el icono de Battery Hub desde ahí a la barra de tareas, o actívalo en **Configuración → Personalización → Barra de tareas → Otros iconos de la bandeja del sistema** de Windows.
 - **Un dispositivo no se reconoce.** Tras dos escaneos sin resultados, o tres lecturas fallidas seguidas, aparece el botón **Enviar informe del dispositivo**. Abre en GitHub una solicitud ya rellenada para que la revises y la envíes.
 - **El escaneo no captura nada.** Vuelve a ejecutarlo y apaga y enciende el dispositivo mientras se escanea.
 - **"No se puede leer la batería de este dispositivo."** Algunos dispositivos bloquean las consultas de batería en su controlador y no se pueden leer.
@@ -119,27 +118,6 @@ Consulta la [lista completa de dispositivos](README.md#supported-devices) (en in
 ## Privacidad
 
 Battery Hub funciona por completo en tu PC y no recopila nada. Solo se conecta a GitHub: para buscar y descargar actualizaciones, y para la comprobación de versión en **Ajustes → Ayuda**. Los informes de dispositivos y las solicitudes de soporte abren en tu navegador un formulario de GitHub ya rellenado, y no se envía nada hasta que tú lo envíes. El historial de batería y los ajustes se quedan en `%APPDATA%\battery-hub`.
-
-## Compilar desde el código fuente
-
-Necesitas [Node.js](https://nodejs.org).
-
-```bash
-npm install
-npm start          # ejecutar en modo desarrollo
-npm test           # ejecutar las pruebas
-npm run dist       # compilar el instalador de Windows en dist/
-npm run installer  # envolverlo en la ventana del instalador
-```
-
-| Ruta | Uso |
-| --- | --- |
-| `src/main` | Proceso principal de Electron: lectura de dispositivos, bandeja, notificaciones y actualizaciones |
-| `src/main/hid/drivers` | Controladores de batería de cada familia de dispositivos; `table.js` reúne los dispositivos de pregunta y respuesta simples |
-| `src/renderer` | La interfaz y sus traducciones |
-| `scripts` | Herramientas de compilación, iconos y la captura de pantalla (`npx electron scripts/screenshot.js`) |
-
-`node-hid` se ejecuta en un proceso aparte, así que un fallo de un controlador no puede cerrar la aplicación.
 
 ## Contribuir
 
@@ -151,7 +129,7 @@ Los protocolos de los dispositivos se basan en el trabajo de estos proyectos de 
 
 ## Apoya el proyecto
 
-Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](https://buymeacoffee.com/batteryhub). Ayuda a mantener el proyecto y a añadir más dispositivos.
+Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Ayuda a mantener el proyecto y a añadir más dispositivos.
 
 ## Licencia
 
