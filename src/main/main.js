@@ -135,14 +135,25 @@ async function applyStartupTask({ ask = true } = {}) {
   }
 }
 
+// The tray's devices from the readings the last run saved (see where the tray starts).
+function seedTray() {
+  for (const device of Object.values(store.getDevices())) {
+    if (!device.hidden) pushTray(device);
+  }
+}
+
 // Single place that fans a device update out to the UI, tray, taskbar strip, and notifications.
 function broadcast(deviceState) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('battery-update', deviceState);
   }
   try { notifier.check(deviceState); } catch (e) { logLine('ERROR', `notifier failed: ${e && e.stack || e}`); }
-  // The tray's map stays current even while its icons are off (tray.js keeps it for exactly this),
-  // so the taskbar strip can draw from it whenever it is on.
+  pushTray(deviceState);
+}
+
+// What the tray and the taskbar strip show for one card. The tray's map stays current even while its
+// icons are off (tray.js keeps it for exactly this), so the taskbar strip can draw from it whenever it is on.
+function pushTray(deviceState) {
   const reading = deviceState.lastReading;
   try {
     tray.updateDevice(deviceState.id, {
@@ -306,6 +317,9 @@ app.whenReady().then(() => {
   tray.setShowType(store.getSetting('trayShowType'));
   tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
+  // The tray starts on the readings the last run saved, instead of the app's own icon until this run's
+  // first reading (issue #468). Not through broadcast(): an old reading must not raise an alert again.
+  seedTray();
   if (store.getSetting('trayEnabled')) tray.start();
   if (store.getSetting('taskbarEnabled')) taskbar.start(taskbarOptions());
   tray.watchTaskbarTheme(nativeTheme);
@@ -351,6 +365,12 @@ app.on('before-quit', () => { isQuitting = true; });
 
 const SYSTEM_SOURCE = { bluetooth: 'Bluetooth', xinput: 'Xbox wireless', misiom: 'Misiom driver' };
 
+// The device type a table entry knows, for devices the table reader reads (issue #499).
+const tableKindOf = (d) => {
+  const driver = detectDriver(d);
+  return driver && driver.id === 'tabled' ? require('./hid/drivers/table').iconKind(d) : null;
+};
+
 ipcMain.handle('devices:list-live', async () => {
   const [devices, systemDevices] = await Promise.all([hidClient.enumerate({ fresh: true }), system.scan()]);
   // A receiver split into its devices is offered as those devices, not as itself.
@@ -363,7 +383,7 @@ ipcMain.handle('devices:list-live', async () => {
     manufacturer: d.manufacturer,
     channelCount: d.channels.length,
     suggestedDriver: detectDriver(d) ? detectDriver(d).id : null,
-    ...(d.deviceType ? { deviceType: d.deviceType } : {}), // a receiver's device: keyboard or mouse
+    ...((d.deviceType || tableKindOf(d)) ? { deviceType: d.deviceType || tableKindOf(d) } : {}), // a receiver's device, or what its table entry reads
   }));
   const fromWindows = systemDevices.map((d) => ({
     id: d.id,

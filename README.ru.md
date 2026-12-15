@@ -56,6 +56,12 @@ Battery Hub считывает уровень заряда беспроводн�
 winget install DORON177.BatteryHub
 ```
 
+**Microsoft Store**\*
+
+Установите [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) из Microsoft Store. Магазин сам устанавливает и обновляет приложение.
+
+\* Версия в магазине может отставать на одну версию: каждый новый выпуск попадает в магазин только после проверки Microsoft, а это занимает несколько дней. Самая новая версия всегда на GitHub.
+
 **Установщик**
 
 Скачайте `Battery-Hub-Installer-x.y.z.exe` из [последнего релиза](https://github.com/battery-hub/battery-hub/releases/latest) и запустите его. Battery Hub устанавливается для текущего пользователя и не требует прав администратора.
@@ -64,7 +70,7 @@ winget install DORON177.BatteryHub
 > Установщик не подписан цифровой подписью, поэтому Windows SmartScreen может показать **«Система Windows защитила ваш компьютер»**. Выберите **Подробнее → Выполнить в любом случае**. Сертификаты подписи стоят ежегодной платы, которую этот бесплатный проект не может себе позволить.
 
 > [!WARNING]
-> Battery Hub публикуется только на [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) и в winget (`DORON177.BatteryHub`). Другие сайты с этим названием, например battery-hub.net, не относятся к этому проекту. Не скачивайте с них.
+> Battery Hub публикуется только на [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/), в winget (`DORON177.BatteryHub`) и в [Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme). Другие сайты с этим названием, например battery-hub.net, не относятся к этому проекту. Не скачивайте с них.
 
 <details>
 <summary><strong>Проверка загруженного файла</strong></summary>
