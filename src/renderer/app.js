@@ -346,6 +346,7 @@ function buildDeviceCard(dev) {
     pctLabel: el.querySelector('.gauge-pct'),
     bolt: el.querySelector('.gauge-bolt'),
     subEl: el.querySelector('.device-sub'),
+    modelEl: el.querySelector('.device-model'),
     estimateEl: el.querySelector('.device-estimate'),
     sparkWrap: el.querySelector('.sparkline'),
     sparkLine: el.querySelector('.spark-line'),
@@ -427,6 +428,12 @@ function applyReading(card, dev) {
     sub = dev.lastError || 'Waiting…';
   }
   card.subEl.textContent = sub;
+  // The device behind a dock or receiver, when its driver says which (the Razer Mouse Dock Pro, #336).
+  const model = reading && reading.model;
+  if (card.modelEl) {
+    card.modelEl.textContent = model || '';
+    card.modelEl.hidden = !model;
+  }
 
   renderHistory(card, dev, charging, offline);
 }
@@ -1024,6 +1031,8 @@ async function initAbout() {
     let r;
     try { r = await window.batteryHub.checkForUpdates(); }
     catch (e) { r = { status: 'error', message: e.message }; }
+    // The Microsoft Store updates its copy, so there is nothing to check here.
+    if (r && r.status === 'store') { btn.hidden = true; hideRow(); return; }
     if (r && r.status === 'dev') { if (isManual) show('Updates run automatically in the installed app', `v${r.version}`, false); resetBtn(); }
     else if (r && r.status === 'error') { if (isManual) show("Couldn't check for updates", r.message || '', false); resetBtn(); }
     // 'checking' -> real result comes through onUpdateEvent

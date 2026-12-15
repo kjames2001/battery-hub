@@ -10,6 +10,8 @@
 //   NVIDIA SHIELD controller                                SDL_hidapi_shield.c
 //   Amazon Luna over Bluetooth                              SDL_hidapi_luna.c
 //   SInput pads (Hand Held Legend ProGCC and others)        SDL_hidapi_sinput.c
+//   GameSir Cyclone 2                                       GameSir Connect 1.17.7 (GameSir's own app)
+//   GameSir G7 Pro 8K                                       agnostos-t/gamesir-battery-tray, checked against GameSir Connect
 const session = require('../session');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +53,21 @@ function parseFlydigi(f, productId) {
   const level = (r[11] & 0x0f) * (productId === 0x2502 ? 10 : 20);
   return level >= 1 && level <= 100 ? { capacity: level, charging: status === 1 } : null;
 }
+
+// ---- Flydigi Controller Charging Dock 2 Pro (37d7:6001, issue #373), as Flydigi Space Station 4.2.3.1 reads it
+// (Flydigi.ChargerSdk ChargerProtocol, ChargerRepository.OnRawDataReceived; read 2026-12-10): the dock sends
+// 5A A5 EF frames by itself on 0xFFA0/0x0001; byte 7 = 1 while a controller sits on it, byte 8 = that
+// controller's level in bars, 1-5, and 6 while it charges (Space Station then shows only a charging icon).
+// Nothing is sent to it. Not confirmed on hardware.
+const FLYDIGI_DOCK = 0x6001;
+function parseFlydigiDock(f) {
+  const r = f[0] !== 0x5a && f[1] === 0x5a ? f.slice(1) : f; // a report id 0 kept in front
+  if (r.length < 9 || r[0] !== 0x5a || r[1] !== 0xa5 || r[2] !== 0xef) return null;
+  if (r[7] !== 1) return { offline: true }; // no controller on the dock
+  if (r[8] >= 1 && r[8] <= 5) return { capacity: r[8] * 20, charging: false };
+  return r[8] === 6 ? { charging: true } : null;
+}
+const dockLevels = new Map(); // device id -> the last level in bars, shown while the controller charges
 
 // ---- 8BitDo in D-input mode: f[14] bit 7 charging, bits 0-6 percent (100 = full), on firmware that sends
 // 34-byte reports, as SDL's 8BitDo driver reads it (SDL_hidapi_8bitdo.c, contributed by 8BitDo): the
@@ -127,6 +144,31 @@ function parseSInput(f) {
 }
 const SINPUT = new Set(['2e8a:10c6', '2e8a:10df', '2e8a:10dd', '2e8a:10e0', '2e8a:10e5', '38d2:1014']);
 
+// ---- GameSir Cyclone 2 (issue #495), as GameSir's own GameSir Connect 1.17.7 reads it (proxyC2,
+// parseGamepadState; read 2026-12-13): nothing is asked, the pad streams input report 0x12 on its 0xFFF0
+// collection, byte 35 the charge state (1 = charging) and byte 36 the percent. Connect lists the C2 as
+// 101d / 1053 (cable) and 102a / 100b (wireless); 0575 is the owner's. Not confirmed on hardware.
+const GAMESIR = 0x3537;
+const GAMESIR_C2 = new Set([0x0575, 0x101d, 0x102a, 0x1053, 0x100b]);
+function parseGameSirC2(f) {
+  if (f.length < 37 || f[0] !== 0x12 || f[36] < 1 || f[36] > 100) return null;
+  return { capacity: f[36], charging: f[35] === 1 };
+}
+// 0575 is also what an idle G7 Pro 8K receiver shows (ferloom, myfinder): take it only when it names a Cyclone.
+const isCyclone2 = (d) => GAMESIR_C2.has(d.productId) && (d.productId !== 0x0575 || /cyclone/i.test(d.product || ''));
+
+// ---- GameSir G7 Pro 8K (issue #512): the same report 0x12 on FFF0:0040 as the Cyclone 2, brought by the
+// heartbeat 0F F2 00 that GameSir Connect keeps sending (it changes no setting); byte 36 the percent, bit 0
+// of byte 35 charging. Ids 1033 / 1035 / 10c5 (cable) / 10c6 (receiver) / 10b8 (SDL usb_ids.h). Sources:
+// agnostos-t/gamesir-battery-tray (matched GameSir Connect on hardware), krisgfx9 and ferloom captures.
+// Its Xbox side (XInput) always says FULL, which is why the card showed 100. Not confirmed on hardware.
+const GAMESIR_G7 = new Set([0x1033, 0x1035, 0x10c5, 0x10c6, 0x10b8]);
+const G7_HEARTBEAT = [0x0f, 0xf2, 0x00];
+function parseGameSirG7(f) {
+  if (f.length < 37 || f[0] !== 0x12 || f[36] < 1 || f[36] > 100) return null;
+  return { capacity: f[36], charging: (f[35] & 1) === 1 };
+}
+
 const key = (d) => `${d.vendorId.toString(16).padStart(4, '0')}:${d.productId.toString(16).padStart(4, '0')}`;
 
 // 310b: ask what is behind it, and the battery only when it is an Ultimate 2 on its dongle.
@@ -144,6 +186,16 @@ function plan(d) {
     let turn = 0;
     const requests = flydigiRequest(d.productId);
     return channel && { channel, read: (c) => listen(c, (f) => parseFlydigi(f, d.productId), { ms: 1500, request: () => [requests[turn++ % 2]], repoke: 500 }) };
+  }
+  if (d.vendorId === FLYDIGI && d.productId === FLYDIGI_DOCK) {
+    const channel = has(d, 0xffa0, 0x01);
+    return channel && { channel, read: async (c) => {
+      const reading = await listen(c, parseFlydigiDock, { ms: 3000 });
+      if (!reading || reading.offline) return reading;
+      if (typeof reading.capacity === 'number') { dockLevels.set(d.id, reading.capacity); return reading; }
+      if (!dockLevels.has(d.id)) throw new Error('waiting for the controller level (it is charging on the dock)');
+      return { capacity: dockLevels.get(d.id), charging: true };
+    } };
   }
   if (d.vendorId === EIGHTBITDO && (EIGHTBITDO_PIDS.has(d.productId) || EIGHTBITDO_CONFIG.has(d.productId))) {
     const config = EIGHTBITDO_CONFIG.has(d.productId) && has(d, 0xff7a, 0x01);
@@ -168,6 +220,14 @@ function plan(d) {
     return channel && { channel, read: (c) => listen(c, parseShield, { ms: 1500, request: shieldRequest }) };
   }
   if (d.vendorId === 0x0171 && d.productId === 0x0419) return pad && { channel: pad, read: (c) => listen(c, parseLuna, { ms: 2000 }) };
+  if (d.vendorId === GAMESIR && isCyclone2(d)) {
+    const channel = has(d, 0xfff0);
+    return channel && { channel, read: (c) => listen(c, parseGameSirC2, { ms: 2000 }) };
+  }
+  if (d.vendorId === GAMESIR && GAMESIR_G7.has(d.productId)) {
+    const channel = has(d, 0xfff0, 0x40);
+    return channel && { channel, read: (c) => listen(c, parseGameSirG7, { ms: 2000, request: G7_HEARTBEAT, repoke: 700 }) };
+  }
   if (SINPUT.has(key(d))) return pad && { channel: pad, read: (c) => listen(c, parseSInput, { ms: 1500 }) };
   return null;
 }
@@ -185,4 +245,4 @@ async function readBattery(d) {
   return reading;
 }
 
-module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parse8BitDo, parseUltimate2, parseDeviceType, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, flydigiRequest, sleep };
+module.exports = { id: 'controllers', matches, readBattery, parseFlydigi, parseFlydigiDock, parse8BitDo, parseUltimate2, parseDeviceType, parseSteam2015, parseSteam2026, parseShield, parseLuna, parseSInput, parseGameSirC2, parseGameSirG7, flydigiRequest, sleep };

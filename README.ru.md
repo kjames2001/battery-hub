@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-ru.svg" height="44" alt="Скачать для Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-ru.svg" height="44" alt="Угостить кофе" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-ru.svg" height="44" alt="Угостить кофе" /></a>
 </p>
 
 <p>
@@ -33,8 +33,7 @@ Battery Hub считывает уровень заряда беспроводн�
   <a href="#начало-работы">Начало работы</a> •
   <a href="#поддерживаемые-устройства">Поддерживаемые устройства</a> •
   <a href="#устранение-неполадок">Устранение неполадок</a> •
-  <a href="#конфиденциальность">Конфиденциальность</a> •
-  <a href="#сборка-из-исходного-кода">Сборка из исходного кода</a>
+  <a href="#конфиденциальность">Конфиденциальность</a>
 </p>
 
 ## Возможности
@@ -56,6 +55,12 @@ Battery Hub считывает уровень заряда беспроводн�
 winget install DORON177.BatteryHub
 ```
 
+**Microsoft Store**\*
+
+Установите [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) из Microsoft Store. Магазин сам устанавливает и обновляет приложение.
+
+\* Версия в магазине может отставать на одну версию: каждый новый выпуск попадает в магазин только после проверки Microsoft, а это занимает несколько дней. Самая новая версия всегда на GitHub.
+
 **Установщик**
 
 Скачайте `Battery-Hub-Installer-x.y.z.exe` из [последнего релиза](https://github.com/battery-hub/battery-hub/releases/latest) и запустите его. Battery Hub устанавливается для текущего пользователя и не требует прав администратора.
@@ -64,7 +69,7 @@ winget install DORON177.BatteryHub
 > Установщик не подписан цифровой подписью, поэтому Windows SmartScreen может показать **«Система Windows защитила ваш компьютер»**. Выберите **Подробнее → Выполнить в любом случае**. Сертификаты подписи стоят ежегодной платы, которую этот бесплатный проект не может себе позволить.
 
 > [!WARNING]
-> Battery Hub публикуется только на [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) и в winget (`DORON177.BatteryHub`). Другие сайты с этим названием, например battery-hub.net, не относятся к этому проекту. Не скачивайте с них.
+> Battery Hub публикуется только на [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/), в winget (`DORON177.BatteryHub`) и в [Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme). Другие сайты с этим названием, например battery-hub.net, не относятся к этому проекту. Не скачивайте с них.
 
 <details>
 <summary><strong>Проверка загруженного файла</strong></summary>
@@ -119,27 +124,6 @@ Battery Hub напрямую считывает сотни устройств Lo
 
 Battery Hub работает полностью на вашем компьютере и ничего не собирает. В интернет он выходит только к GitHub: чтобы проверить и скачать обновления и для проверки версии в **Настройки → Помощь**. Отчёты об устройствах и запросы в поддержку открывают в браузере заполненную форму GitHub, и ничего не отправляется, пока вы сами её не отправите. История заряда и настройки хранятся в `%APPDATA%\battery-hub`.
 
-## Сборка из исходного кода
-
-Требуется [Node.js](https://nodejs.org).
-
-```bash
-npm install
-npm start          # запуск в режиме разработки
-npm test           # запуск тестов
-npm run dist       # сборка установщика Windows в dist/
-npm run installer  # упаковка в фирменное окно установщика
-```
-
-| Путь | Назначение |
-| --- | --- |
-| `src/main` | Главный процесс Electron: опрос устройств, трей, уведомления и обновления |
-| `src/main/hid/drivers` | Драйверы заряда для каждого семейства устройств; `table.js` содержит устройства с простым запросом и ответом |
-| `src/renderer` | Интерфейс и его переводы |
-| `scripts` | Инструменты сборки, значки и снимок экрана (`npx electron scripts/screenshot.js`) |
-
-`node-hid` работает в отдельном процессе, поэтому сбой драйвера не может уронить приложение.
-
 ## Участие в разработке
 
 Запросы на поддержку устройств, переводы и pull request-ы приветствуются. Смотрите [CONTRIBUTING.md](CONTRIBUTING.md), чтобы начать, [CHANGELOG.md](CHANGELOG.md) с историей релизов и [SECURITY.md](SECURITY.md), чтобы сообщить о проблеме безопасности.
@@ -150,7 +134,7 @@ npm run installer  # упаковка в фирменное окно устан�
 
 ## Поддержать проект
 
-Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](https://buymeacoffee.com/batteryhub). Это помогает развивать проект и добавлять поддержку новых устройств.
+Battery Hub бесплатен и останется бесплатным. Если он спас вас от разряженной мыши посреди игры, можно [угостить его кофе](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Это помогает развивать проект и добавлять поддержку новых устройств.
 
 ## Лицензия
 

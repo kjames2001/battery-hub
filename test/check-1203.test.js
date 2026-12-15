@@ -56,8 +56,9 @@ test('Rainy75: the frame an owner captured while typing is read (65 %)', async (
 test('Telink mice on the same collection still try the summed request and say "mouse"', async () => {
   await withAkko(silent, async (akko, sent) => {
     await assert.rejects(akko.readBattery(telinkMouse), /^Error: mouse is not answering$/);
-    assert.equal(sent.length, 2);
+    assert.equal(sent.length, 3); // then 04 1C 00 1A 02 (issue #11)
     assert.deepEqual(sent[1].slice(0, 5), [0x04, 0x20, 0x00, 0x1a, 0x06]);
+    assert.deepEqual(sent[2].slice(0, 5), [0x04, 0x1c, 0x00, 0x1a, 0x02]);
   });
   const off = [0x04, 0x00, 0x00, 0x1a, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00];
   await withAkko(() => off, async (akko) => {
@@ -148,7 +149,7 @@ test('Razer: the error of the channel that answered wins over one that took no f
     { path: 'kbd', usagePage: 0x01, usage: 0x06, interface: 1 },
   ] };
   await withRazer({ mouse: [0x05], kbd: ['nosend'] }, async (razer) => {
-    await assert.rejects(razer.readBattery(dev), /^Error: device did not accept the request$/);
+    await assert.rejects(razer.readBattery(dev), /^Error: device does not support the battery request \(status 05\)$/);
   });
 });
 

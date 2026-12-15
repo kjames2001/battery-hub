@@ -1,7 +1,11 @@
-const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, Menu, shell, net, Notification, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
+const msix = require('./msix');
+
+// The Microsoft Store copy (an MSIX package): the Store updates it and its startup is a startup task.
+const IS_STORE = msix.isStore();
 
 // ---- Windows stability switches (must run before app 'ready') ----
 // This app lives in the tray and hides/shows its window constantly. Chromium's native
@@ -36,7 +40,8 @@ process.on('unhandledRejection', (reason) => logLine('ERROR', `unhandledRejectio
 Menu.setApplicationMenu(null);
 // Required on Windows for toast notifications to display. Without a registered Start-menu
 // shortcut Windows shows this string as the toast's app name, so keep it human-readable.
-app.setAppUserModelId('Battery Hub');
+// The Store copy already has the package's own id; another one would split it from its Start entry.
+if (!IS_STORE) app.setAppUserModelId('Battery Hub');
 
 const { detectDriver } = require('./hid/drivers');
 const hidClient = require('./hid/hid-client');
@@ -82,7 +87,8 @@ function applyTheme() {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBackgroundColor(windowColor());
 }
 
-function applyLoginItem() {
+async function applyLoginItem() {
+  if (IS_STORE) return applyStartupTask();
   const openAtLogin = !!store.getSetting('launchAtLogin');
   const startMinimized = !!store.getSetting('startMinimized');
   app.setLoginItemSettings({
@@ -92,12 +98,49 @@ function applyLoginItem() {
   });
 }
 
+// The Store copy starts with Windows through its startup task. The person can turn that off in Task
+// Manager or Settings > Apps > Startup, and then only they can turn it back on there: the switch
+// follows what Windows will really do, and points them there when asking was refused.
+// Start minimized needs nothing here: a start with that setting on is a hidden start (whenReady).
+async function applyStartupTask({ ask = true } = {}) {
+  const want = !!store.getSetting('launchAtLogin');
+  const result = await msix.startupTask(ask ? (want ? 'enable' : 'disable') : 'state');
+  if (result.error) { logLine('ERROR', `startup task: ${result.error}`); return; }
+  const on = msix.isOn(result.state);
+  if (on !== want) store.setSettings({ launchAtLogin: on });
+  if (ask && want && !on) {
+    logLine('INFO', `startup task: Windows answered ${result.state}`);
+    // Not awaited: the switch flips back at once, and the note stays open beside it.
+    const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+    dialog.showMessageBox(parent, {
+      type: 'info',
+      message: tr('Windows has startup turned off for Battery Hub.'),
+      detail: tr('Turn Battery Hub on in Windows Settings > Apps > Startup.'),
+      buttons: [tr('Open Startup settings'), tr('Cancel')],
+      defaultId: 0,
+      cancelId: 1,
+    }).then(({ response }) => { if (response === 0) shell.openExternal('ms-settings:startupapps'); });
+  }
+}
+
+// The tray's devices from the readings the last run saved (see where the tray starts).
+function seedTray() {
+  for (const device of Object.values(store.getDevices())) {
+    if (!device.hidden) pushTray(device);
+  }
+}
+
 // Single place that fans a device update out to the UI, tray, and notifications.
 function broadcast(deviceState) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.send('battery-update', deviceState);
   }
   try { notifier.check(deviceState); } catch (e) { logLine('ERROR', `notifier failed: ${e && e.stack || e}`); }
+  pushTray(deviceState);
+}
+
+// What the tray shows for one card: its icon, tooltip and menu.
+function pushTray(deviceState) {
   if (store.getSetting('trayEnabled')) {
     const reading = deviceState.lastReading;
     try {
@@ -254,12 +297,17 @@ app.on('child-process-gone', (e, details) => { if (!sessionEnding) logLine('ERRO
 app.whenReady().then(() => {
   logLine('INFO', `app ready (v${app.getVersion()}) — logging to ${LOG_FILE}`);
   applyTheme();
-  applyLoginItem();
+  // The Store copy only reads its startup task here: Windows may have changed it since.
+  if (IS_STORE) applyStartupTask({ ask: false });
+  else applyLoginItem();
   // Opening the app (tray double-click or menu) closes the tray panel, which the first click opened.
   tray.setHandlers(() => { flyout.hide(); showWindow(); }, quitApp, (bounds) => flyout.toggle(bounds, tray.list()));
   tray.setShowType(store.getSetting('trayShowType'));
   tray.setSortMode(store.getSetting('sortMode'));
   tray.setMode(store.getSetting('trayMode'));
+  // The tray starts on the readings the last run saved, instead of the app's own icon until this run's
+  // first reading (issue #468). Not through broadcast(): an old reading must not raise an alert again.
+  seedTray();
   if (store.getSetting('trayEnabled')) tray.start();
   tray.watchTaskbarTheme(nativeTheme);
   // The installer opens the window whatever the startup setting. Started hidden, there is no window
@@ -302,7 +350,13 @@ app.on('before-quit', () => { isQuitting = true; });
 
 // ---- IPC: devices ----
 
-const SYSTEM_SOURCE = { bluetooth: 'Bluetooth', xinput: 'Xbox wireless' };
+const SYSTEM_SOURCE = { bluetooth: 'Bluetooth', xinput: 'Xbox wireless', misiom: 'Misiom driver' };
+
+// The device type a table entry knows, for devices the table reader reads (issue #499).
+const tableKindOf = (d) => {
+  const driver = detectDriver(d);
+  return driver && driver.id === 'tabled' ? require('./hid/drivers/table').iconKind(d) : null;
+};
 
 ipcMain.handle('devices:list-live', async () => {
   const [devices, systemDevices] = await Promise.all([hidClient.enumerate({ fresh: true }), system.scan()]);
@@ -316,7 +370,7 @@ ipcMain.handle('devices:list-live', async () => {
     manufacturer: d.manufacturer,
     channelCount: d.channels.length,
     suggestedDriver: detectDriver(d) ? detectDriver(d).id : null,
-    ...(d.deviceType ? { deviceType: d.deviceType } : {}), // a receiver's device: keyboard or mouse
+    ...((d.deviceType || tableKindOf(d)) ? { deviceType: d.deviceType || tableKindOf(d) } : {}), // a receiver's device, or what its table entry reads
   }));
   const fromWindows = systemDevices.map((d) => ({
     id: d.id,
@@ -429,11 +483,12 @@ ipcMain.handle('devices:poll-now', async () => {
 
 ipcMain.handle('settings:get', () => store.getSettings());
 
-ipcMain.handle('settings:set', (evt, patch) => {
-  const after = store.setSettings(patch);
+ipcMain.handle('settings:set', async (evt, patch) => {
+  store.setSettings(patch);
 
   if ('theme' in patch) applyTheme();
-  if ('launchAtLogin' in patch || 'startMinimized' in patch) applyLoginItem();
+  // Awaited: the Store copy's switch then shows what Windows answered (applyStartupTask).
+  if ('launchAtLogin' in patch || (!IS_STORE && 'startMinimized' in patch)) await applyLoginItem();
   if ('pollIntervalSec' in patch) restartPoller();
   if ('notifyStale' in patch || 'notifyStaleDays' in patch) checkStaleReadings();
   if ('trayEnabled' in patch && !patch.trayEnabled) tray.hideAll();
@@ -445,7 +500,7 @@ ipcMain.handle('settings:set', (evt, patch) => {
   }
   if ('trayMode' in patch) tray.setMode(patch.trayMode); // draws nothing while the tray is off
 
-  return after;
+  return store.getSettings();
 });
 
 // ---- IPC: in-app auto-update (electron-updater) ----
@@ -473,6 +528,7 @@ ipcMain.handle('app:version', () => app.getVersion());
 const supportDeps = () => ({
   root: app.getAppPath(),
   packaged: app.isPackaged,
+  store: IS_STORE,
   version: app.getVersion(),
   userData: app.getPath('userData'),
   logFile: LOG_FILE,
@@ -539,7 +595,7 @@ ipcMain.handle('support:device-report', async (evt, request) => {
 const UPDATE_FIRST_CHECK_MS = 60 * 1000;
 const UPDATE_CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 function scheduleUpdateChecks() {
-  if (!app.isPackaged) return;
+  if (!app.isPackaged || IS_STORE) return; // the Store updates its copy
   // Once an update is downloaded there is nothing more to find, and a later check that fails
   // offline would hide the Restart and install button.
   const check = () => downloadedUpdate ? null : autoUpdater.checkForUpdates().catch((e) => logLine('INFO', `updater: check failed: ${e && e.message}`));
@@ -549,6 +605,7 @@ function scheduleUpdateChecks() {
 
 ipcMain.handle('app:check-updates', async () => {
   if (!app.isPackaged) return { status: 'dev', version: app.getVersion() };
+  if (IS_STORE) return { status: 'store', version: app.getVersion() };
   try {
     await autoUpdater.checkForUpdates(); // progress/results arrive via the 'update-event' channel
     return { status: 'checking', version: app.getVersion() };
@@ -558,6 +615,7 @@ ipcMain.handle('app:check-updates', async () => {
 });
 
 ipcMain.handle('app:install-update', () => {
+  if (IS_STORE) return;
   isQuitting = true;
   setImmediate(() => autoUpdater.quitAndInstall());
 });

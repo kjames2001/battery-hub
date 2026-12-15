@@ -21,6 +21,7 @@ const URL_LIMIT = 2000; // Windows can't open a link over 2081 characters
 const CUT_SHORT = '(Cut short to fit a link. Paste the full report here.)';
 const FRAMES_IN_REPORT = 12;
 const BYTES_PER_FRAME = 32;
+const MAX_BYTES_PER_FRAME = 64;
 const KEYBOARD_REPEATS = 3;
 const BLUETOOTH_PATH = /0000(1124|1812)-0000-1000-8000-00805f9b34fb/i;
 const BRIEF_LINES = /^(Verdict|Windows|Package fingerprint|- (FAIL|WARN))/;
@@ -78,9 +79,15 @@ async function checkPackage(root, packaged) {
   });
 }
 
-async function checkVersion(current, fetchLatest) {
+async function checkVersion(current, fetchLatest, fromStore = false) {
   try {
     const latest = await fetchLatest();
+    // The Store hands a new version out a few days after GitHub, once Microsoft has checked it.
+    if (fromStore && isNewer(latest, current)) {
+      return check('version', 'Version', 'warn', `You have ${current}. The latest is ${latest}.`, {
+        side: PC, fix: 'Updates come from the Microsoft Store. Open it and check for updates.',
+      });
+    }
     if (isNewer(latest, current)) {
       return check('version', 'Version', 'fail', `You have ${current}. The latest is ${latest}.`, {
         side: PC, fix: 'Update first: this problem may already be fixed.',
@@ -111,6 +118,12 @@ async function checkDeviceReader(enumerate) {
     const devices = await enumerate();
     return check('hid', 'Device reader', 'ok', `Working: found ${count(devices.length, 'device')} in ${Date.now() - started} ms.`);
   } catch (e) {
+    // It did start, but Windows took too long to list the USB devices (issue #355): reinstalling won't help.
+    if (/timed out|timeout/i.test(e.message)) {
+      return check('hid', 'Device reader', 'fail', 'Windows took too long to list your USB devices.', {
+        side: PC, fix: 'Restart Battery Hub and press Run check again. If it keeps happening, unplug USB hubs or receivers you don\'t use.', error: e.message,
+      });
+    }
     return check('hid', 'Device reader', 'fail', "The part that talks to your devices didn't start.", {
       side: PC, fix: 'Reinstall Battery Hub. If that doesn\'t help, antivirus software may be blocking it.', error: e.message,
     });
@@ -154,12 +167,14 @@ const ASLEEP = /^(not connected|waiting\b)|\bis (off|asleep)$/i;
 const TURNED_OFF_IN_SETTINGS = /in Settings$/;
 const NEEDS_PYTHON = /^needs Python/;
 const NO_ANSWER = /timeout|timed out|not answering/i;
+// The device answers but its receiver doesn't pass a level on (NuPhy's U1 dongle).
+const NO_LEVEL = / no battery level /;
 const OFF_OR_ASLEEP = /\bis (off|not answering)$/i;
 
 // A failed read that doesn't count against the device: it is off, or it has worked before and
 // has gone quiet, which usually means it's asleep.
 function isExpectedFailure(error, everRead) {
-  return ASLEEP.test(error) || TURNED_OFF_IN_SETTINGS.test(error) || (NO_ANSWER.test(error) && everRead);
+  return ASLEEP.test(error) || TURNED_OFF_IN_SETTINGS.test(error) || NO_LEVEL.test(error) || (NO_ANSWER.test(error) && everRead);
 }
 
 function checkDevice(device, now = Date.now()) {
@@ -248,7 +263,7 @@ function verdictOf(checks) {
 function formatReport({ checks, verdict, facts, errors }) {
   const lines = [
     `Verdict: ${verdict.title}`, '',
-    `Battery Hub ${facts.version}${facts.packaged ? '' : ' (from source)'}`,
+    `Battery Hub ${facts.version}${facts.packaged ? '' : ' (from source)'}${facts.store ? ' (Microsoft Store)' : ''}`,
     `Windows ${facts.windows} ${facts.arch}, Electron ${facts.electron}`,
   ];
   const pack = checks.find((c) => c.id === 'package');
@@ -317,9 +332,18 @@ function maskIds(bytes) {
   return out;
 }
 
+// A frame shows its first 32 bytes, or up to its last non-zero byte within 64: a long report can carry
+// the battery past byte 32 (the GameSir Cyclone 2's is byte 36, issue #495).
+function shownLength(bytes) {
+  let last = bytes.length - 1;
+  while (last >= 0 && !bytes[last]) last--;
+  return Math.min(bytes.length, Math.max(BYTES_PER_FRAME, Math.min(last + 1, MAX_BYTES_PER_FRAME)));
+}
+
 function frameLine(frame) {
-  const hex = maskIds(frame.bytes.slice(0, BYTES_PER_FRAME)).join('');
-  const more = frame.bytes.length > BYTES_PER_FRAME ? '...' : '';
+  const shown = shownLength(frame.bytes);
+  const hex = maskIds(frame.bytes.slice(0, shown)).join('');
+  const more = frame.bytes.length > shown ? '...' : '';
   const kind = frame.reportKind === 'input' ? '' : 'feature ';
   return `${hex4(frame.usagePage)}:${hex4(frame.usage)} ${kind}report ${frame.reportId}, seen ${frame.count}x: ${hex}${more}`;
 }
@@ -358,10 +382,19 @@ function scanLines({ scans = [], frames = [], lastError, failedReads }, facts) {
   return lines;
 }
 
+// An id several products share (a table entry tells them apart by name, as on 05ac:024f) is only the
+// same hardware when the name matches too (issue #497: a GANSS board was sent to an AULA's report).
+function sharedId(vendor, product) {
+  const v = parseInt(vendor, 16);
+  const p = parseInt(product, 16);
+  return require('./hid/drivers/table').DEVICES.some((e) => e.product && e.vendorId === v && e.productIds.includes(p));
+}
+
 // An earlier report on the same hardware, so people add to it instead of opening another. Open
 // issues come first. GitHub search is the only lookup; if it can't be reached, nothing is blocked.
-async function findExistingReport(fetcher, vendor, product) {
-  const q = `repo:${REPO} is:issue in:body "VID_${vendor}" "PID_${product}"`;
+async function findExistingReport(fetcher, vendor, product, name) {
+  const named = sharedId(vendor, product) && String(name || '').replace(/["\\]/g, '').trim();
+  const q = `repo:${REPO} is:issue in:body "VID_${vendor}" "PID_${product}"${named ? ` "${named}"` : ''}`;
   const response = await fetcher(`${ISSUE_SEARCH}?q=${encodeURIComponent(q)}&per_page=20`, {
     headers: { 'User-Agent': 'Battery-Hub', Accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(NETWORK_TIMEOUT_MS),
   });
@@ -375,12 +408,12 @@ async function findExistingReport(fetcher, vendor, product) {
 //   outdated: an old version, where the problem may already be fixed
 //   sent:     this PC opened a report on this device before
 //   known:    someone already reported this hardware
-async function reportGate(deps, checks, vendor, product, notSent) {
+async function reportGate(deps, checks, vendor, product, notSent, name) {
   const version = checks.find((c) => c.id === 'version');
   if (version && version.status === 'fail') return { kind: 'outdated', detail: version.detail };
   if (!product) return null;
   const key = `${vendor}:${product}`;
-  const existing = await findExistingReport(deps.fetcher, vendor, product).catch(() => null);
+  const existing = await findExistingReport(deps.fetcher, vendor, product, name).catch(() => null);
   if (existing) return { kind: 'known', ...existing };
   const sentAt = (deps.reported || {})[key];
   if (sentAt && !notSent) return { kind: 'sent', sentAt, url: `https://github.com/${REPO}/issues?q=${encodeURIComponent(`"VID_${vendor}" "PID_${product}"`)}` };
@@ -404,7 +437,7 @@ async function deviceReport(deps, request, live) {
     ...(actual ? [`Real battery level: ${actual}`] : []),
     scan, '', health.report,
   ].join('\n'));
-  const gate = await reportGate(deps, health.checks, vendor, product, !!request.notSent);
+  const gate = await reportGate(deps, health.checks, vendor, product, !!request.notSent, facts.product);
   return {
     ...health,
     report,
@@ -472,7 +505,7 @@ async function runChecks(deps) {
   const errors = readLog(deps.logFile);
   const checks = [
     await checkPackage(deps.root, deps.packaged),
-    await checkVersion(deps.version, () => fetchLatestVersion(deps.fetcher)),
+    await checkVersion(deps.version, () => fetchLatestVersion(deps.fetcher), deps.store),
     checkStorage(deps.userData),
     await checkDeviceReader(deps.enumerate),
     await checkWindowsAccess(deps.windowsSelfTest),
@@ -481,10 +514,10 @@ async function runChecks(deps) {
     ...devices.map((d) => checkDevice(d)),
   ].filter(Boolean);
   const verdict = verdictOf(checks);
-  const facts = { version: deps.version, packaged: deps.packaged, windows: os.release(), arch: os.arch(), electron: process.versions.electron };
+  const facts = { version: deps.version, packaged: deps.packaged, ...(deps.store ? { store: true } : {}), windows: os.release(), arch: os.arch(), electron: process.versions.electron };
   const report = formatReport({ checks, verdict, facts, errors: splitForcedCloses(errors).crashes });
   const shown = checks.map(({ device, files, error, fingerprint, ...rest }) => rest);
   return { checks: shown, verdict, report, ...requestUrl(report) };
 }
 
-module.exports = { fetchLatestVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes };
+module.exports = { fetchLatestVersion, checkVersion, runChecks, deviceReport, worksReport, isExpectedFailure, verdictOf, formatReport, requestUrl, sanitize, isNewer, checkDevice, checkDeviceReader, checkPython, readLog, checkPackage, splitForcedCloses, checkCrashes, frameLine, findExistingReport };

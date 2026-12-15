@@ -13,7 +13,7 @@
 
 <p>
   <a href="https://github.com/battery-hub/battery-hub/releases/latest"><img src=".github/readme/download-es.svg" height="44" alt="Descargar para Windows" /></a>
-  <a href="https://buymeacoffee.com/batteryhub"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
+  <a href="https://battery-hub.github.io/battery-hub/coffee.html?from=readme"><img src=".github/readme/coffee-es.svg" height="44" alt="Invítame a un café" /></a>
 </p>
 
 <p>
@@ -33,8 +33,7 @@ Battery Hub lee el nivel de batería de tus dispositivos inalámbricos directame
   <a href="#primeros-pasos">Primeros pasos</a> •
   <a href="#dispositivos-compatibles">Dispositivos compatibles</a> •
   <a href="#solución-de-problemas">Solución de problemas</a> •
-  <a href="#privacidad">Privacidad</a> •
-  <a href="#compilar-desde-el-código-fuente">Compilar desde el código fuente</a>
+  <a href="#privacidad">Privacidad</a>
 </p>
 
 ## Características
@@ -56,6 +55,12 @@ Battery Hub lee el nivel de batería de tus dispositivos inalámbricos directame
 winget install DORON177.BatteryHub
 ```
 
+**Microsoft Store**\*
+
+Consigue [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) en Microsoft Store. La tienda lo instala y lo mantiene actualizado.
+
+\* La versión de la tienda puede ir una versión por detrás: cada versión nueva llega a la tienda solo después de que Microsoft la revisa, lo que tarda unos días. La versión más nueva siempre es la de GitHub.
+
 **Instalador**
 
 Descarga `Battery-Hub-Installer-x.y.z.exe` de la [última versión](https://github.com/battery-hub/battery-hub/releases/latest) y ejecútalo. Battery Hub se instala para el usuario actual y no necesita permisos de administrador.
@@ -64,7 +69,7 @@ Descarga `Battery-Hub-Installer-x.y.z.exe` de la [última versión](https://gith
 > El instalador no está firmado digitalmente, así que Windows SmartScreen puede mostrar **"Windows protegió su PC"**. Selecciona **Más información → Ejecutar de todas formas**. Los certificados de firma tienen un coste anual que este proyecto gratuito no puede cubrir.
 
 > [!WARNING]
-> Battery Hub solo se publica en [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) y winget (`DORON177.BatteryHub`). Otros sitios que usan el nombre, como battery-hub.net, no son este proyecto. No descargues desde ellos.
+> Battery Hub solo se publica en [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/), winget (`DORON177.BatteryHub`) y [Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme). Otros sitios que usan el nombre, como battery-hub.net, no son este proyecto. No descargues desde ellos.
 
 <details>
 <summary><strong>Verificar una descarga</strong></summary>
@@ -119,27 +124,6 @@ Consulta la [lista completa de dispositivos](README.md#supported-devices) (en in
 
 Battery Hub funciona por completo en tu PC y no recopila nada. Solo se conecta a GitHub: para buscar y descargar actualizaciones, y para la comprobación de versión en **Ajustes → Ayuda**. Los informes de dispositivos y las solicitudes de soporte abren en tu navegador un formulario de GitHub ya rellenado, y no se envía nada hasta que tú lo envíes. El historial de batería y los ajustes se quedan en `%APPDATA%\battery-hub`.
 
-## Compilar desde el código fuente
-
-Necesitas [Node.js](https://nodejs.org).
-
-```bash
-npm install
-npm start          # ejecutar en modo desarrollo
-npm test           # ejecutar las pruebas
-npm run dist       # compilar el instalador de Windows en dist/
-npm run installer  # envolverlo en la ventana del instalador
-```
-
-| Ruta | Uso |
-| --- | --- |
-| `src/main` | Proceso principal de Electron: lectura de dispositivos, bandeja, notificaciones y actualizaciones |
-| `src/main/hid/drivers` | Controladores de batería de cada familia de dispositivos; `table.js` reúne los dispositivos de pregunta y respuesta simples |
-| `src/renderer` | La interfaz y sus traducciones |
-| `scripts` | Herramientas de compilación, iconos y la captura de pantalla (`npx electron scripts/screenshot.js`) |
-
-`node-hid` se ejecuta en un proceso aparte, así que un fallo de un controlador no puede cerrar la aplicación.
-
 ## Contribuir
 
 Se agradecen las solicitudes de dispositivos, las traducciones y los pull requests. Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para empezar, [CHANGELOG.md](CHANGELOG.md) para el historial de versiones y [SECURITY.md](SECURITY.md) para informar de un problema de seguridad.
@@ -150,7 +134,7 @@ Los protocolos de los dispositivos se basan en el trabajo de estos proyectos de 
 
 ## Apoya el proyecto
 
-Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](https://buymeacoffee.com/batteryhub). Ayuda a mantener el proyecto y a añadir más dispositivos.
+Battery Hub es gratuito y lo seguirá siendo. Si te salvó de quedarte sin ratón en plena partida, puedes [invitarle a un café](https://battery-hub.github.io/battery-hub/coffee.html?from=readme). Ayuda a mantener el proyecto y a añadir más dispositivos.
 
 ## Licencia
 
