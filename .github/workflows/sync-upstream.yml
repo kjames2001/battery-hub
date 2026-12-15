@@ -1,0 +1,93 @@
+name: Sync upstream
+
+# Fork-only. Keeps this fork current with battery-hub/battery-hub:
+#   main                  <- merge upstream/main (main carries only this workflow on top)
+#   feature/taskbar-strip <- merge upstream/main, tested before push
+# Nothing is ever force-pushed. If a merge conflicts or the tests fail on the
+# merged tree, nothing is pushed to that branch; instead branch sync/upstream
+# (a copy of upstream/main) is pushed and a PR into the affected branch is
+# opened or refreshed, and the run fails so GitHub sends a notification.
+#
+# Token: secret SYNC_TOKEN (fine-grained PAT, this repo, Contents + Workflows +
+# Pull requests read/write). Without it GITHUB_TOKEN is used, which GitHub
+# refuses for pushes that change files under .github/workflows.
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/battery-hub/battery-hub.git
+  UPSTREAM_BRANCH: main
+  BRANCHES: main feature/taskbar-strip
+
+jobs:
+  sync:
+    if: github.repository == 'kjames2001/battery-hub'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Merge upstream into each branch
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+        run: |
+          set -uo pipefail
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM_URL"
+          git fetch --no-tags upstream "$UPSTREAM_BRANCH"
+          git fetch --no-tags origin
+          UP=$(git rev-parse upstream/$UPSTREAM_BRANCH)
+          SHORT=${UP:0:7}
+          failed=()
+
+          open_pr() {  # $1 = base branch, $2 = reason
+            git push --force origin "$UP:refs/heads/sync/upstream" || return 1
+            body="Automatic merge of upstream \`$SHORT\` into \`$1\` stopped: $2. Resolve here, or merge locally and push \`$1\`. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            n=$(gh pr list --head sync/upstream --base "$1" --state open --json number --jq '.[0].number // empty')
+            if [ -n "$n" ]; then gh pr comment "$n" --body "$body"
+            else gh pr create --head sync/upstream --base "$1" --title "Sync upstream $SHORT into $1" --body "$body"; fi
+          }
+
+          for b in $BRANCHES; do
+            echo "::group::$b"
+            git checkout -q -B "$b" "origin/$b"
+            if git merge-base --is-ancestor "$UP" HEAD; then
+              echo "$b already contains upstream $SHORT"; echo "::endgroup::"; continue
+            fi
+            if ! git merge --no-edit -m "Merge upstream/$UPSTREAM_BRANCH ($SHORT) into $b" "$UP"; then
+              git diff --name-only --diff-filter=U | sed 's/^/conflict: /'
+              git merge --abort
+              open_pr "$b" "merge conflict"; failed+=("$b: conflict"); echo "::endgroup::"; continue
+            fi
+            if ! { npm ci --ignore-scripts && npm test; }; then
+              git reset -q --hard "origin/$b"
+              open_pr "$b" "tests fail on the merged tree"; failed+=("$b: tests"); echo "::endgroup::"; continue
+            fi
+            git push origin "$b" || failed+=("$b: push rejected (workflow files need SYNC_TOKEN?)")
+            echo "::endgroup::"
+          done
+
+          if [ ${#failed[@]} -gt 0 ]; then
+            printf '::error::%s\n' "${failed[@]}"
+            exit 1
+          fi
