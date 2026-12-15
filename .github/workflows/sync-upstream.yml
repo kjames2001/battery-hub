@@ -8,8 +8,8 @@ name: Sync upstream
 # (a copy of upstream/main) is pushed and a PR into the affected branch is
 # opened or refreshed, and the run fails so GitHub sends a notification.
 #
-# Token: secret SYNC_TOKEN (fine-grained PAT, this repo, Contents + Workflows +
-# Pull requests read/write). Without it GITHUB_TOKEN is used, which GitHub
+# Token: secret SYNC_TOKEN (fine-grained PAT, this repo, Contents + Workflows
+# read/write) for pushes; PRs use GITHUB_TOKEN. Without it GITHUB_TOKEN is used, which GitHub
 # refuses for pushes that change files under .github/workflows.
 
 on:
@@ -48,7 +48,9 @@ jobs:
 
       - name: Merge upstream into each branch
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN || github.token }}
+          # PRs are opened with the built-in token (pull-requests: write above);
+          # pushes use SYNC_TOKEN via the checkout credentials.
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           git config user.name  "github-actions[bot]"
