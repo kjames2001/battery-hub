@@ -55,12 +55,6 @@ Battery Hub 直接从接收器、数据线和蓝牙读取无线设备的电量�
 winget install DORON177.BatteryHub
 ```
 
-**Microsoft Store**\*
-
-从 Microsoft Store 获取 [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme)。商店会安装它并自动更新。
-
-\* 商店版本可能落后一个版本：每个新版本都要经过 Microsoft 审核后才会上架，需要几天时间。最新版本始终在 GitHub 上。
-
 **安装程序**
 
 从[最新版本](https://github.com/battery-hub/battery-hub/releases/latest)下载 `Battery-Hub-Installer-x.y.z.exe` 并运行。Battery Hub 为当前用户安装，无需管理员权限。
@@ -69,7 +63,7 @@ winget install DORON177.BatteryHub
 > 安装程序没有代码签名，因此 Windows SmartScreen 可能会显示 **"Windows 已保护你的电脑"**。请选择 **更多信息 → 仍要运行**。签名证书需要每年付费，而这个免费项目无力承担。
 
 > [!WARNING]
-> Battery Hub 只在 [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub)、[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/)、winget（`DORON177.BatteryHub`）和 [Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) 发布。其他使用这个名字的网站（例如 battery-hub.net）都不是本项目，请不要从那里下载。
+> Battery Hub 只在 [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub)、[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) 和 winget（`DORON177.BatteryHub`）发布。其他使用这个名字的网站（例如 battery-hub.net）都不是本项目，请不要从那里下载。
 
 <details>
 <summary><strong>验证下载</strong></summary>

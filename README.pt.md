@@ -55,12 +55,6 @@ O Battery Hub lê o nível de bateria dos seus dispositivos sem fio direto dos r
 winget install DORON177.BatteryHub
 ```
 
-**Microsoft Store**\*
-
-Baixe o [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) na Microsoft Store. A loja instala e mantém o app atualizado.
-
-\* A versão da loja pode estar uma versão atrás: cada versão nova chega à loja só depois que a Microsoft a revisa, o que leva alguns dias. A versão mais nova é sempre a do GitHub.
-
 **Instalador**
 
 Baixe `Battery-Hub-Installer-x.y.z.exe` da [versão mais recente](https://github.com/battery-hub/battery-hub/releases/latest) e execute. O Battery Hub é instalado para o usuário atual e não precisa de permissões de administrador.
@@ -69,7 +63,7 @@ Baixe `Battery-Hub-Installer-x.y.z.exe` da [versão mais recente](https://github
 > O instalador não tem assinatura digital, então o Windows SmartScreen pode mostrar **"O Windows protegeu o computador"**. Selecione **Mais informações → Executar assim mesmo**. Certificados de assinatura têm um custo anual que este projeto gratuito não consegue pagar.
 
 > [!WARNING]
-> O Battery Hub só é publicado em [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/), no winget (`DORON177.BatteryHub`) e na [Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme). Outros sites que usam o nome, como battery-hub.net, não são este projeto. Não baixe deles.
+> O Battery Hub só é publicado em [github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), [battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) e no winget (`DORON177.BatteryHub`). Outros sites que usam o nome, como battery-hub.net, não são este projeto. Não baixe deles.
 
 <details>
 <summary><strong>Verificar um download</strong></summary>
