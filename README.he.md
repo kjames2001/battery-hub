@@ -58,12 +58,6 @@
 winget install DORON177.BatteryHub
 ```
 
-‏**Microsoft Store**\*
-
-‏אפשר להוריד את [Battery Hub for Windows](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme) מ-Microsoft Store. החנות מתקינה אותו ומעדכנת אותו.
-
-‏\* הגרסה בחנות יכולה להיות גרסה אחת מאחור: כל גרסה חדשה מגיעה לחנות רק אחרי ש-Microsoft בודקת אותה, וזה לוקח כמה ימים. הגרסה הכי חדשה היא תמיד זו שב-GitHub.
-
 ‏**קובץ התקנה**
 
 ‏הורידו את `Battery-Hub-Installer-x.y.z.exe` [מהגרסה האחרונה](https://github.com/battery-hub/battery-hub/releases/latest) והפעילו אותו. Battery Hub מותקן עבור המשתמש הנוכחי ולא דורש הרשאות מנהל.
@@ -72,7 +66,7 @@ winget install DORON177.BatteryHub
 > ‏קובץ ההתקנה לא חתום דיגיטלית, ולכן Windows SmartScreen עשוי להציג **"Windows הגן על המחשב שלך"**. בחרו **מידע נוסף ← הפעל בכל זאת**. אישורי חתימה עולים תשלום שנתי שהפרויקט החינמי הזה לא יכול לממן.
 
 > [!WARNING]
-> ‏Battery Hub מתפרסם רק ב-[github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), ב-[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/), ב-winget (`DORON177.BatteryHub`) וב-[Microsoft Store](https://apps.microsoft.com/detail/9NNT29WSSV7S?cid=github-readme). אתרים אחרים שמשתמשים בשם, כמו battery-hub.net, אינם הפרויקט הזה. אל תורידו מהם.
+> ‏Battery Hub מתפרסם רק ב-[github.com/battery-hub/battery-hub](https://github.com/battery-hub/battery-hub), ב-[battery-hub.github.io/battery-hub](https://battery-hub.github.io/battery-hub/) וב-winget (`DORON177.BatteryHub`). אתרים אחרים שמשתמשים בשם, כמו battery-hub.net, אינם הפרויקט הזה. אל תורידו מהם.
 
 <details>
 <summary><strong>אימות ההורדה</strong></summary>
