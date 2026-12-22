@@ -7,6 +7,10 @@ name: Sync upstream
 # merged tree, nothing is pushed to that branch; instead branch sync/upstream
 # (a copy of upstream/main) is pushed and a PR into the affected branch is
 # opened or refreshed, and the run fails so GitHub sends a notification.
+# Exception: a CHANGELOG.md conflict between the fork's [Unreleased] block and
+# a new upstream release section is auto-resolved by
+# scripts/resolve-changelog.js (Unreleased stays on top); the merged tree
+# still has to pass the test gate before anything is pushed.
 #
 # Token: secret SYNC_TOKEN (fine-grained PAT, this repo, Contents + Workflows +
 # Pull requests read/write). Without it GITHUB_TOKEN is used, which GitHub
@@ -66,6 +70,14 @@ jobs:
           SHORT=${UP:0:7}
           failed=()
 
+          # CHANGELOG.md auto-resolver. It is maintained on main; read it from
+          # origin/main so it is available no matter which branch is being
+          # synced (a feature branch need not carry the file itself).
+          RESOLVER="$RUNNER_TEMP/resolve-changelog.js"
+          if ! git show origin/main:scripts/resolve-changelog.js > "$RESOLVER" 2>/dev/null; then
+            RESOLVER=""
+          fi
+
           open_pr() {  # $1 = base branch, $2 = reason
             git push --force origin "$UP:refs/heads/sync/upstream" || return 1
             body="Automatic merge of upstream \`$SHORT\` into \`$1\` stopped: $2. Resolve here, or merge locally and push \`$1\`. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
@@ -82,9 +94,19 @@ jobs:
               echo "$b already contains upstream $SHORT"; echo "::endgroup::"; continue
             fi
             if ! git merge --no-edit -m "Merge upstream/$UPSTREAM_BRANCH ($SHORT) into $b" "$UP"; then
-              git diff --name-only --diff-filter=U | sed 's/^/conflict: /'
-              git merge --abort
-              open_pr "$b" "merge conflict"; failed+=("$b: conflict"); echo "::endgroup::"; continue
+              # A CHANGELOG.md-only conflict (the fork's [Unreleased] block vs
+              # a new upstream release section) is auto-resolved; anything else
+              # still stops for a human.
+              unmerged=$(git diff --name-only --diff-filter=U)
+              if [ "$unmerged" = "CHANGELOG.md" ] && [ -n "$RESOLVER" ] && node "$RESOLVER" CHANGELOG.md; then
+                git add CHANGELOG.md
+                git commit --no-edit
+                echo "CHANGELOG.md conflict auto-resolved (Unreleased kept on top)"
+              else
+                git diff --name-only --diff-filter=U | sed 's/^/conflict: /'
+                git merge --abort
+                open_pr "$b" "merge conflict"; failed+=("$b: conflict"); echo "::endgroup::"; continue
+              fi
             fi
             if ! { npm ci --ignore-scripts && npm test; }; then
               git reset -q --hard "origin/$b"
