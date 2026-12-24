@@ -90,6 +90,12 @@ jobs:
           for b in $BRANCHES; do
             echo "::group::$b"
             git checkout -q -B "$b" "origin/$b"
+            # Remember the version before merging, so a version bump from
+            # upstream can be turned into a fork release tag below.
+            old_ver=""
+            if [ "$b" = "feature/taskbar-strip" ]; then
+              old_ver=$(node -p "require('./package.json').version" 2>/dev/null || true)
+            fi
             if git merge-base --is-ancestor "$UP" HEAD; then
               echo "$b already contains upstream $SHORT"; echo "::endgroup::"; continue
             fi
@@ -112,7 +118,25 @@ jobs:
               git reset -q --hard "origin/$b"
               open_pr "$b" "tests fail on the merged tree"; failed+=("$b: tests"); echo "::endgroup::"; continue
             fi
-            git push origin "$b" || failed+=("$b: push rejected (workflow files need SYNC_TOKEN?)")
+            if git push origin "$b"; then
+              # Upstream bumped the version: tag the merge commit so
+              # release.yml builds and publishes taskbar-strip-<version>.
+              # Stable versions only; pre-releases (with a dash) stay manual.
+              if [ -n "$old_ver" ]; then
+                new_ver=$(node -p "require('./package.json').version" 2>/dev/null || true)
+                case "$new_ver" in
+                  ""|*"-"*) ;;
+                  *)
+                    if [ "$new_ver" != "$old_ver" ] && ! git ls-remote --tags origin "taskbar-strip-$new_ver" | grep -q .; then
+                      git tag "taskbar-strip-$new_ver" && git push origin "taskbar-strip-$new_ver" \
+                        && echo "tagged taskbar-strip-$new_ver for release.yml"
+                    fi
+                    ;;
+                esac
+              fi
+            else
+              failed+=("$b: push rejected (workflow files need SYNC_TOKEN?)")
+            fi
             echo "::endgroup::"
           done
 
