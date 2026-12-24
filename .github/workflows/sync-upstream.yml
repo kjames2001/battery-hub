@@ -120,16 +120,18 @@ jobs:
             fi
             if git push origin "$b"; then
               # Upstream bumped the version: tag the merge commit so
-              # release.yml builds and publishes taskbar-strip-<version>.
+              # release.yml builds and publishes v<version>. electron-builder
+              # names its GitHub release v<version> from package.json, so the
+              # tag must match that or the assets land on a different release.
               # Stable versions only; pre-releases (with a dash) stay manual.
               if [ -n "$old_ver" ]; then
                 new_ver=$(node -p "require('./package.json').version" 2>/dev/null || true)
                 case "$new_ver" in
                   ""|*"-"*) ;;
                   *)
-                    if [ "$new_ver" != "$old_ver" ] && ! git ls-remote --tags origin "taskbar-strip-$new_ver" | grep -q .; then
-                      git tag "taskbar-strip-$new_ver" && git push origin "taskbar-strip-$new_ver" \
-                        && echo "tagged taskbar-strip-$new_ver for release.yml"
+                    if [ "$new_ver" != "$old_ver" ] && ! git ls-remote --tags origin "v$new_ver" | grep -q .; then
+                      git tag "v$new_ver" && git push origin "v$new_ver" \
+                        && echo "tagged v$new_ver for release.yml"
                     fi
                     ;;
                 esac
