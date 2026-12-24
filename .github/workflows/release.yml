@@ -9,7 +9,6 @@ on:
   push:
     tags:
       - 'v*'
-      - 'taskbar-strip-*'   # pushed by sync-upstream.yml when upstream bumps the version
 
 permissions:
   contents: write   # needed to create the GitHub Release and upload assets
@@ -73,14 +72,16 @@ jobs:
 
       # Fork releases are pushed by the sync workflow, so they go live
       # immediately instead of waiting for a human to click Publish on the
-      # draft. v* tags keep the manual step.
+      # draft. Only a newly pushed v* tag reaches this step (the fork
+      # inherits upstream's old tags via fetch, but those are never pushed
+      # again), so every v* run here is a fresh fork release.
       - name: Publish fork release
-        if: always() && startsWith(github.ref_name, 'taskbar-strip-')
+        if: always() && startsWith(github.ref_name, 'v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $exe = Get-ChildItem dist/Battery-Hub-Update-*.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Host "No installer in dist/, leaving release as draft"; exit 0 }
-          $ver = $env:GITHUB_REF_NAME -replace '^taskbar-strip-', ''
+          $ver = $env:GITHUB_REF_NAME -replace '^v', ''
           gh release edit $env:GITHUB_REF_NAME --title "Battery Hub $ver + taskbar strip" --draft=false --latest
