@@ -37,7 +37,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "battery-hub",
+        "owner": "kjames2001",
         "repo": "battery-hub"
       }
     ],
